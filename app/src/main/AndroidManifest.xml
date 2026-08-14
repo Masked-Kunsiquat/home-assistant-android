@@ -574,7 +574,7 @@
         </activity>
 
         <activity android:name=".shortcuts.action.ActionShortcutActivity"
-            android:label="@string/action_shortcut_title"
+            android:label="@string/action_shortcut_entry"
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@style/Theme.HomeAssistant.Config">
@@ -591,6 +591,7 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
+            android:taskAffinity=""
             android:theme="@style/Theme.Transparent" />
 
         <!-- Not exported: only ActionShortcutDispatchActivity broadcasts to it. -->

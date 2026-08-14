@@ -14,6 +14,7 @@
     <string name="action_shortcut_domain">Integration</string>
     <string name="action_shortcut_actions_unavailable">Unable to load the actions available on this server</string>
     <string name="action_shortcut_create">Create shortcut</string>
+    <string name="action_shortcut_entry">Action shortcut</string>
     <string name="action_shortcut_label">Shortcut name</string>
     <string name="action_shortcut_require_authentication">Require authentication</string>
     <string name="action_shortcut_require_authentication_summary">Ask for your device unlock before running this action. The shortcut can no longer run without interaction, so automation routines will not be able to trigger it.</string>

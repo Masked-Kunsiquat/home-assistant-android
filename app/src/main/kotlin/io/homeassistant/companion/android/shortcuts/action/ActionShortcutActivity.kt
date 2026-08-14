@@ -61,6 +61,10 @@ class ActionShortcutActivity : BaseActivity() {
         val intent = Intent(this, ActionShortcutDispatchActivity::class.java).apply {
             // Exported targets are matched strictly, so the action has to be set explicitly.
             action = Intent.ACTION_VIEW
+            // Start in its own task, otherwise the shortcut brings the app's existing task forward
+            // and leaves the frontend on screen instead of running without any UI.
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
             putExtra(EXTRA_SHORTCUT_ID, shortcut.shortcutId)
         }
         val shortcutInfo = ShortcutInfoCompat.Builder(this, shortcut.shortcutId)
@@ -69,6 +73,11 @@ class ActionShortcutActivity : BaseActivity() {
             .setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher))
             .setIntent(intent)
             .build()
+
+        // Also published as a dynamic shortcut so it is reachable by long pressing the app icon,
+        // and visible to anything that enumerates the app's shortcuts rather than the launcher's
+        // pinned ones. The platform drops the least recently used one when the limit is reached.
+        ShortcutManagerCompat.pushDynamicShortcut(this, shortcutInfo)
 
         setResult(Activity.RESULT_OK, ShortcutManagerCompat.createShortcutResultIntent(this, shortcutInfo))
         finish()
