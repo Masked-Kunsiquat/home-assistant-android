@@ -14,6 +14,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -39,20 +40,28 @@ class ActionShortcutConfigureViewModelTest {
 
     private fun action(domain: String, action: String) = Action(domain, action, ActionData(fields = emptyMap()))
 
-    private fun viewModel(
+    /**
+     * Runs [body] with a view model built on [actions], draining the scheduler afterwards.
+     *
+     * The view model launches work from `init` on `viewModelScope`, so a test that ends with
+     * coroutines still queued leaks them into whichever test runs next, once the Main dispatcher
+     * has been reset.
+     */
+    private fun runViewModelTest(
         actions: List<Action>? = listOf(
             action("light", "turn_on"),
             action("light", "turn_off"),
             action("lock", "unlock"),
         ),
-    ): ActionShortcutConfigureViewModel {
+        body: suspend TestScope.(ActionShortcutConfigureViewModel) -> Unit,
+    ) = runTest {
         coEvery { integrationRepository.getServices() } returns actions
-        return ActionShortcutConfigureViewModel(serverManager, entitiesForDisplayManager)
+        body(ActionShortcutConfigureViewModel(serverManager, entitiesForDisplayManager))
+        advanceUntilIdle()
     }
 
     @Test
-    fun `Given a server offering actions when the screen opens then integrations are listed`() = runTest {
-        val viewModel = viewModel()
+    fun `Given a server offering actions when the screen opens then integrations are listed`() = runViewModelTest { viewModel ->
         advanceUntilIdle()
 
         val catalog = viewModel.state.value.actionCatalogState as ActionCatalogState.Loaded
@@ -62,8 +71,7 @@ class ActionShortcutConfigureViewModelTest {
     }
 
     @Test
-    fun `Given integrations are listed when one is selected then only its actions are offered`() = runTest {
-        val viewModel = viewModel()
+    fun `Given integrations are listed when one is selected then only its actions are offered`() = runViewModelTest { viewModel ->
         advanceUntilIdle()
 
         viewModel.onDomainSelected("light")
@@ -73,8 +81,7 @@ class ActionShortcutConfigureViewModelTest {
     }
 
     @Test
-    fun `Given an integration is selected when a different one is selected then the action is cleared`() = runTest {
-        val viewModel = viewModel()
+    fun `Given an integration is selected when a different one is selected then the action is cleared`() = runViewModelTest { viewModel ->
         advanceUntilIdle()
         viewModel.onDomainSelected("light")
         viewModel.onActionSelected("turn_off")
@@ -85,8 +92,7 @@ class ActionShortcutConfigureViewModelTest {
     }
 
     @Test
-    fun `Given the server cannot list actions when the screen opens then an error is surfaced`() = runTest {
-        val viewModel = viewModel(actions = null)
+    fun `Given the server cannot list actions when the screen opens then an error is surfaced`() = runViewModelTest(actions = null) { viewModel ->
 
         viewModel.errors.test {
             assertEquals(commonR.string.action_shortcut_actions_unavailable, awaitItem())
@@ -96,8 +102,7 @@ class ActionShortcutConfigureViewModelTest {
     }
 
     @Test
-    fun `Given additional data is not a JSON object when it changes then saving is blocked`() = runTest {
-        val viewModel = viewModel()
+    fun `Given additional data is not a JSON object when it changes then saving is blocked`() = runViewModelTest { viewModel ->
         advanceUntilIdle()
         viewModel.onDomainSelected("light")
         viewModel.onActionSelected("turn_off")
@@ -110,8 +115,7 @@ class ActionShortcutConfigureViewModelTest {
     }
 
     @Test
-    fun `Given a complete configuration when saving then the shortcut carries the merged action data`() = runTest {
-        val viewModel = viewModel()
+    fun `Given a complete configuration when saving then the shortcut carries the merged action data`() = runViewModelTest { viewModel ->
         advanceUntilIdle()
         viewModel.onDomainSelected("light")
         viewModel.onActionSelected("turn_off")
@@ -136,8 +140,7 @@ class ActionShortcutConfigureViewModelTest {
     }
 
     @Test
-    fun `Given no label when saving then nothing is emitted`() = runTest {
-        val viewModel = viewModel()
+    fun `Given no label when saving then nothing is emitted`() = runViewModelTest { viewModel ->
         advanceUntilIdle()
         viewModel.onDomainSelected("light")
         viewModel.onActionSelected("turn_off")
@@ -152,8 +155,7 @@ class ActionShortcutConfigureViewModelTest {
     }
 
     @Test
-    fun `Given entities are still loading when the screen opens then the picker shows the loading state`() = runTest {
-        val viewModel = viewModel()
+    fun `Given entities are still loading when the screen opens then the picker shows the loading state`() = runViewModelTest { viewModel ->
 
         assertEquals(EntityDisplayState.Loading, viewModel.state.value.entityDisplayState)
     }

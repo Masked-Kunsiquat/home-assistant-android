@@ -573,6 +573,30 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".shortcuts.action.ActionShortcutActivity"
+            android:label="@string/action_shortcut_title"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.HomeAssistant.Config">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT"/>
+            </intent-filter>
+        </activity>
+
+        <!--
+            Launch target of an action shortcut. Exported so the launcher can start it, and
+            deliberately given nothing but a shortcut id to act on.
+        -->
+        <activity android:name=".shortcuts.action.ActionShortcutDispatchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.Transparent" />
+
+        <!-- Not exported: only ActionShortcutDispatchActivity broadcasts to it. -->
+        <receiver android:name=".shortcuts.action.ActionShortcutReceiver"
+            android:exported="false" />
+
         <!-- Voice Interaction Service for being the system's default assistant -->
         <service
             android:name=".assist.service.AssistVoiceInteractionService"

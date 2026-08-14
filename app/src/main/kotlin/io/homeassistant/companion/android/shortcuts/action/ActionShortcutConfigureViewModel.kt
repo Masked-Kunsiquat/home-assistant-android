@@ -8,8 +8,6 @@ import io.homeassistant.companion.android.common.compose.composable.HADropdownIt
 import io.homeassistant.companion.android.common.data.integration.Action
 import io.homeassistant.companion.android.common.data.integration.display.EntitiesForDisplayManager
 import io.homeassistant.companion.android.common.data.servers.ServerManager
-import io.homeassistant.companion.android.common.util.MapAnySerializer
-import io.homeassistant.companion.android.common.util.kotlinJsonMapper
 import io.homeassistant.companion.android.database.shortcut.ActionShortcutEntity
 import java.util.UUID
 import javax.inject.Inject
@@ -25,7 +23,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import timber.log.Timber
 
 /** Prefix identifying shortcuts created by this feature, so other shortcut types can be told apart. */
@@ -104,7 +101,7 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
             it.copy(
                 additionalData = additionalData,
                 additionalDataError = commonR.string.action_shortcut_data_invalid
-                    .takeUnless { _ -> additionalData.isParsableAsActionData() },
+                    .takeIf { _ -> additionalData.decodeActionDataOrNull() == null },
             )
         }
     }
@@ -191,29 +188,13 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
     }
 
     private fun buildActionData(state: ActionShortcutConfigureState): String {
-        val additional = state.additionalData.decodeAsActionData().orEmpty()
+        val additional = state.additionalData.decodeActionDataOrNull().orEmpty()
         val entityId = state.selectedEntityId
         val data = if (entityId != null) additional + (ENTITY_ID_KEY to entityId) else additional
-        return kotlinJsonMapper.encodeToString(MapAnySerializer, data)
+        return data.encodeActionData()
     }
 }
 
 private fun List<Action>.groupByDomain(): Map<String, List<String>> = groupBy(Action::domain)
     .mapValues { (_, actions) -> actions.map(Action::action).sorted() }
     .toSortedMap()
-
-/** Decodes action data written by the user, or `null` when it is not a JSON object. */
-private fun String.decodeAsActionData(): Map<String, Any?>? {
-    if (isBlank()) return emptyMap()
-    return try {
-        kotlinJsonMapper.decodeFromString(MapAnySerializer, this)
-    } catch (e: SerializationException) {
-        Timber.w(e, "Additional action data is not a JSON object")
-        null
-    } catch (e: IllegalArgumentException) {
-        Timber.w(e, "Additional action data is not a JSON object")
-        null
-    }
-}
-
-private fun String.isParsableAsActionData(): Boolean = decodeAsActionData() != null
