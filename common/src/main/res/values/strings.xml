@@ -8,6 +8,17 @@
     <string name="account">Account</string>
     <string name="accuracy">Accuracy</string>
     <string name="action_reply">Reply</string>
+    <string name="action_shortcut_action">Action</string>
+    <string name="action_shortcut_data">Additional action data (JSON)</string>
+    <string name="action_shortcut_data_invalid">Additional action data must be a JSON object</string>
+    <string name="action_shortcut_domain">Integration</string>
+    <string name="action_shortcut_actions_unavailable">Unable to load the actions available on this server</string>
+    <string name="action_shortcut_create">Create shortcut</string>
+    <string name="action_shortcut_label">Shortcut name</string>
+    <string name="action_shortcut_require_authentication">Require authentication</string>
+    <string name="action_shortcut_require_authentication_summary">Ask for your device unlock before running this action. The shortcut can no longer run without interaction, so automation routines will not be able to trigger it.</string>
+    <string name="action_shortcut_title">Run an action</string>
+    <string name="action_shortcut_unauthenticated_warning">Anything that can launch this shortcut can run the action, including automation routines and other apps.</string>
     <string name="activate">Activate</string>
     <string name="activity_intent_error">Unable to send activity intent, please check command format</string>
     <string name="add_device">Add device</string>
