@@ -2,6 +2,7 @@ package io.homeassistant.companion.android.shortcuts.action
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -32,6 +35,7 @@ import io.homeassistant.companion.android.common.compose.composable.HAAccentButt
 import io.homeassistant.companion.android.common.compose.composable.HACheckbox
 import io.homeassistant.companion.android.common.compose.composable.HADropdownItem
 import io.homeassistant.companion.android.common.compose.composable.HADropdownMenu
+import io.homeassistant.companion.android.common.compose.composable.HAInputChip
 import io.homeassistant.companion.android.common.compose.composable.HATextField
 import io.homeassistant.companion.android.common.compose.composable.HATopBar
 import io.homeassistant.companion.android.common.compose.theme.HADimens
@@ -62,7 +66,8 @@ internal fun ActionShortcutScreen(viewModel: ActionShortcutConfigureViewModel, o
         onServerSelected = viewModel::onServerSelected,
         onDomainSelected = viewModel::onDomainSelected,
         onActionSelected = viewModel::onActionSelected,
-        onEntitySelected = viewModel::onEntitySelected,
+        onEntityAdded = viewModel::onEntityAdded,
+        onEntityRemoved = viewModel::onEntityRemoved,
         onLabelChanged = viewModel::onLabelChanged,
         onAdditionalDataChanged = viewModel::onAdditionalDataChanged,
         onRequireAuthenticationChanged = viewModel::onRequireAuthenticationChanged,
@@ -79,7 +84,8 @@ internal fun ActionShortcutScreenContent(
     onServerSelected: (Int) -> Unit,
     onDomainSelected: (String) -> Unit,
     onActionSelected: (String) -> Unit,
-    onEntitySelected: (String?) -> Unit,
+    onEntityAdded: (String?) -> Unit,
+    onEntityRemoved: (String) -> Unit,
     onLabelChanged: (String) -> Unit,
     onAdditionalDataChanged: (String) -> Unit,
     onRequireAuthenticationChanged: (Boolean) -> Unit,
@@ -117,11 +123,11 @@ internal fun ActionShortcutScreenContent(
                 onDomainSelected = onDomainSelected,
                 onActionSelected = onActionSelected,
             )
-            EntityPicker(
+            EntityTargets(
                 displayState = state.entityDisplayState,
-                selectedEntityId = state.selectedEntityId,
-                onSelectionChanged = onEntitySelected,
-                modifier = Modifier.formControlWidth(),
+                selectedEntityIds = state.selectedEntityIds,
+                onEntityAdded = onEntityAdded,
+                onEntityRemoved = onEntityRemoved,
             )
             HATextField(
                 value = state.label,
@@ -198,6 +204,48 @@ private fun ActionSelector(
     )
 }
 
+/**
+ * Targets of the action, as a chip per chosen entity above the picker.
+ *
+ * The picker is always given an empty selection so its add button stays available, which is what
+ * lets several entities be chosen one after another.
+ */
+@Composable
+private fun EntityTargets(
+    displayState: EntityDisplayState<EntityDisplay>,
+    selectedEntityIds: List<String>,
+    onEntityAdded: (String?) -> Unit,
+    onEntityRemoved: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier.formControlWidth(),
+        verticalArrangement = Arrangement.spacedBy(HADimens.SPACE2),
+    ) {
+        if (selectedEntityIds.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(HADimens.SPACE2),
+                verticalArrangement = Arrangement.spacedBy(HADimens.SPACE2),
+            ) {
+                selectedEntityIds.forEach { entityId ->
+                    HAInputChip(
+                        text = entityId,
+                        onClick = { onEntityRemoved(entityId) },
+                        selected = true,
+                        trailingIcon = Icons.Default.Close,
+                        trailingIconContentDescription = stringResource(commonR.string.action_shortcut_remove_target),
+                    )
+                }
+            }
+        }
+        EntityPicker(
+            displayState = displayState,
+            selectedEntityId = null,
+            onSelectionChanged = onEntityAdded,
+            addButtonText = stringResource(commonR.string.action_shortcut_add_target),
+        )
+    }
+}
+
 @Composable
 private fun AdditionalDataField(additionalData: String, errorRes: Int?, onAdditionalDataChanged: (String) -> Unit) {
     HATextField(
@@ -263,7 +311,8 @@ private fun ActionShortcutScreenLoadingPreview() {
             onServerSelected = {},
             onDomainSelected = {},
             onActionSelected = {},
-            onEntitySelected = {},
+            onEntityAdded = {},
+            onEntityRemoved = {},
             onLabelChanged = {},
             onAdditionalDataChanged = {},
             onRequireAuthenticationChanged = {},
@@ -285,6 +334,7 @@ private fun ActionShortcutScreenConfiguredPreview() {
                 selectedDomain = "light",
                 selectedAction = "turn_off",
                 entityDisplayState = EntityDisplayState.Loaded(emptyList<EntityDisplay>()),
+                selectedEntityIds = listOf("light.ceiling", "light.nightstand"),
                 label = "Kitchen off",
                 requireAuthentication = true,
             ),
@@ -293,7 +343,8 @@ private fun ActionShortcutScreenConfiguredPreview() {
             onServerSelected = {},
             onDomainSelected = {},
             onActionSelected = {},
-            onEntitySelected = {},
+            onEntityAdded = {},
+            onEntityRemoved = {},
             onLabelChanged = {},
             onAdditionalDataChanged = {},
             onRequireAuthenticationChanged = {},

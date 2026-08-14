@@ -120,7 +120,7 @@ class ActionShortcutConfigureViewModelTest {
         viewModel.onDomainSelected("light")
         viewModel.onActionSelected("turn_off")
         viewModel.onLabelChanged(LABEL)
-        viewModel.onEntitySelected("light.kitchen")
+        viewModel.onEntityAdded("light.kitchen")
         viewModel.onAdditionalDataChanged("""{"transition":2}""")
         viewModel.onRequireAuthenticationChanged(true)
 
@@ -135,6 +135,47 @@ class ActionShortcutConfigureViewModelTest {
             assertTrue(saved.requireAuthentication)
             assertTrue(saved.actionData.contains(""""entity_id":"light.kitchen""""))
             assertTrue(saved.actionData.contains(""""transition":2"""))
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `Given several targets when saving then they are sent as a list`() = runViewModelTest { viewModel ->
+        advanceUntilIdle()
+        viewModel.onDomainSelected("light")
+        viewModel.onActionSelected("turn_off")
+        viewModel.onLabelChanged(LABEL)
+        viewModel.onEntityAdded("light.ceiling")
+        viewModel.onEntityAdded("light.nightstand")
+        viewModel.onEntityAdded("light.ceiling")
+
+        viewModel.savedShortcut.test {
+            viewModel.onSaveClicked()
+
+            val saved = awaitItem()
+            assertEquals(
+                """{"entity_id":["light.ceiling","light.nightstand"]}""",
+                saved.actionData,
+            )
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `Given a target is removed when saving then it is not sent`() = runViewModelTest { viewModel ->
+        advanceUntilIdle()
+        viewModel.onDomainSelected("light")
+        viewModel.onActionSelected("turn_off")
+        viewModel.onLabelChanged(LABEL)
+        viewModel.onEntityAdded("light.ceiling")
+        viewModel.onEntityAdded("light.nightstand")
+
+        viewModel.onEntityRemoved("light.ceiling")
+
+        viewModel.savedShortcut.test {
+            viewModel.onSaveClicked()
+
+            assertEquals("""{"entity_id":"light.nightstand"}""", awaitItem().actionData)
             cancelAndConsumeRemainingEvents()
         }
     }

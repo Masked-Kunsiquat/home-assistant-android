@@ -9,6 +9,8 @@
     <string name="accuracy">Accuracy</string>
     <string name="action_reply">Reply</string>
     <string name="action_shortcut_action">Action</string>
+    <string name="action_shortcut_add_target">Add entity</string>
+    <string name="action_shortcut_remove_target">Remove entity</string>
     <string name="action_shortcut_data">Additional action data (JSON)</string>
     <string name="action_shortcut_data_invalid">Additional action data must be a JSON object</string>
     <string name="action_shortcut_domain">Integration</string>

@@ -88,8 +88,20 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
         _state.update { it.copy(selectedAction = action) }
     }
 
-    fun onEntitySelected(entityId: String?) {
-        _state.update { it.copy(selectedEntityId = entityId) }
+    /** Adds [entityId] to the targets, ignoring a repeat of one already chosen. */
+    fun onEntityAdded(entityId: String?) {
+        if (entityId.isNullOrBlank()) return
+        _state.update { current ->
+            if (entityId in current.selectedEntityIds) {
+                current
+            } else {
+                current.copy(selectedEntityIds = current.selectedEntityIds + entityId)
+            }
+        }
+    }
+
+    fun onEntityRemoved(entityId: String) {
+        _state.update { it.copy(selectedEntityIds = it.selectedEntityIds - entityId) }
     }
 
     fun onLabelChanged(label: String) {
@@ -187,10 +199,20 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
         ActionCatalogState.Loading, ActionCatalogState.Error -> this
     }
 
+    /**
+     * Merges the chosen targets into the action data.
+     *
+     * A single target is sent as a plain entity id and several as a list, which is what Home
+     * Assistant expects. With no target chosen, any `entity_id` written by hand is left as it is.
+     */
     private fun buildActionData(state: ActionShortcutConfigureState): String {
         val additional = state.additionalData.decodeActionDataOrNull().orEmpty()
-        val entityId = state.selectedEntityId
-        val data = if (entityId != null) additional + (ENTITY_ID_KEY to entityId) else additional
+        val entityIds = state.selectedEntityIds
+        val data = when (entityIds.size) {
+            0 -> additional
+            1 -> additional + (ENTITY_ID_KEY to entityIds.single())
+            else -> additional + (ENTITY_ID_KEY to entityIds)
+        }
         return data.encodeActionData()
     }
 }

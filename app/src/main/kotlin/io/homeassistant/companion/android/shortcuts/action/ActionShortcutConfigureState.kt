@@ -32,7 +32,7 @@ internal data class ActionShortcutConfigureState(
     val selectedDomain: String? = null,
     val selectedAction: String? = null,
     val entityDisplayState: EntityDisplayState<EntityDisplay> = EntityDisplayState.Loading,
-    val selectedEntityId: String? = null,
+    val selectedEntityIds: List<String> = emptyList(),
     val label: String = "",
     val additionalData: String = "",
     /**
@@ -57,6 +57,6 @@ internal data class ActionShortcutConfigureState(
         selectedDomain = null,
         selectedAction = null,
         entityDisplayState = EntityDisplayState.Loading,
-        selectedEntityId = null,
+        selectedEntityIds = emptyList(),
     )
 }
