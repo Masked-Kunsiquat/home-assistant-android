@@ -16,6 +16,14 @@
     <string name="action_shortcut_domain">Integration</string>
     <string name="action_shortcut_actions_unavailable">Unable to load the actions available on this server</string>
     <string name="action_shortcut_create">Create shortcut</string>
+    <string name="action_shortcut_delete">Delete shortcut</string>
+    <string name="action_shortcut_deleted">This shortcut was deleted</string>
+    <string name="action_shortcut_requires_authentication">Authentication</string>
+    <string name="action_shortcuts_empty">No action shortcuts yet. Create one to run a Home Assistant action from your launcher or an automation routine.</string>
+    <string name="action_shortcuts_limit_reached">The launcher only publishes %1$d shortcuts. Delete one before creating another, otherwise the least recently used stops appearing in routines.</string>
+    <string name="action_shortcuts_summary">Run Home Assistant actions from your launcher or automation routines</string>
+    <string name="action_shortcuts_title">Action shortcuts</string>
+    <string name="action_shortcuts_used">%1$d of %2$d used</string>
     <string name="action_shortcut_entry">Action shortcut</string>
     <string name="action_shortcut_label">Shortcut name</string>
     <string name="action_shortcut_require_authentication">Require authentication</string>

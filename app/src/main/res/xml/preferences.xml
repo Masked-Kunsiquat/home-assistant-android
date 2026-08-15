@@ -184,6 +184,11 @@
             android:icon="@drawable/ic_shortcut"
             android:title="@string/manage_shortcuts"
             android:summary="@string/manage_shortcuts_summary" />
+        <Preference
+            android:key="manage_action_shortcuts"
+            android:icon="@drawable/ic_shortcut"
+            android:title="@string/action_shortcuts_title"
+            android:summary="@string/action_shortcuts_summary" />
     </PreferenceCategory>
     <PreferenceCategory
         android:key="widgets"

@@ -594,6 +594,18 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Transparent" />
 
+        <!--
+            Not exported: started only by ActionShortcutReceiver, for shortcuts the user marked as
+            needing the device unlock. It has to be visible to host the prompt, so a shortcut using
+            it is no longer headless.
+        -->
+        <activity android:name=".shortcuts.action.ActionShortcutAuthActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Transparent" />
+
         <!-- Not exported: only ActionShortcutDispatchActivity broadcasts to it. -->
         <receiver android:name=".shortcuts.action.ActionShortcutReceiver"
             android:exported="false" />

@@ -5,15 +5,12 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.homeassistant.companion.android.BaseActivity
-import io.homeassistant.companion.android.R
 import io.homeassistant.companion.android.common.compose.theme.HATheme
 import io.homeassistant.companion.android.database.shortcut.ActionShortcutEntity
 import javax.inject.Inject
@@ -31,7 +28,7 @@ class ActionShortcutActivity : BaseActivity() {
     private val viewModel: ActionShortcutConfigureViewModel by viewModels()
 
     @Inject
-    internal lateinit var actionShortcutRepository: ActionShortcutRepository
+    internal lateinit var actionShortcutManager: ActionShortcutManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,36 +47,15 @@ class ActionShortcutActivity : BaseActivity() {
     }
 
     /**
-     * Stores the configured action and hands the shortcut back to the launcher.
-     *
-     * The action is stored before returning so it is already resolvable by the time the launcher
-     * can run the shortcut.
+     * Stores the configured action, publishes it, and hands it back when the launcher asked for a
+     * shortcut. Opened from settings there is nothing to hand back, so it just closes.
      */
     private suspend fun publishShortcut(shortcut: ActionShortcutEntity) {
-        actionShortcutRepository.save(shortcut)
+        val shortcutInfo = actionShortcutManager.save(shortcut)
 
-        val intent = Intent(this, ActionShortcutDispatchActivity::class.java).apply {
-            // Exported targets are matched strictly, so the action has to be set explicitly.
-            action = Intent.ACTION_VIEW
-            // Start in its own task, otherwise the shortcut brings the app's existing task forward
-            // and leaves the frontend on screen instead of running without any UI.
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
-            putExtra(EXTRA_SHORTCUT_ID, shortcut.shortcutId)
+        if (intent?.action == Intent.ACTION_CREATE_SHORTCUT) {
+            setResult(Activity.RESULT_OK, ShortcutManagerCompat.createShortcutResultIntent(this, shortcutInfo))
         }
-        val shortcutInfo = ShortcutInfoCompat.Builder(this, shortcut.shortcutId)
-            .setShortLabel(shortcut.label)
-            .setLongLabel(shortcut.label)
-            .setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher))
-            .setIntent(intent)
-            .build()
-
-        // Also published as a dynamic shortcut so it is reachable by long pressing the app icon,
-        // and visible to anything that enumerates the app's shortcuts rather than the launcher's
-        // pinned ones. The platform drops the least recently used one when the limit is reached.
-        ShortcutManagerCompat.pushDynamicShortcut(this, shortcutInfo)
-
-        setResult(Activity.RESULT_OK, ShortcutManagerCompat.createShortcutResultIntent(this, shortcutInfo))
         finish()
     }
 }

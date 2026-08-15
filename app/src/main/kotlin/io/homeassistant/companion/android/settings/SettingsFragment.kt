@@ -57,6 +57,7 @@ import io.homeassistant.companion.android.settings.vehicle.ManageAndroidAutoSett
 import io.homeassistant.companion.android.settings.wear.SettingsWearActivity
 import io.homeassistant.companion.android.settings.wear.SettingsWearDetection
 import io.homeassistant.companion.android.settings.widgets.ManageWidgetsSettingsFragment
+import io.homeassistant.companion.android.shortcuts.action.ActionShortcutsSettingsFragment
 import io.homeassistant.companion.android.util.QuestUtil
 import io.homeassistant.companion.android.util.applyBottomSafeDrawingInsets
 import java.time.Instant
@@ -224,6 +225,13 @@ class SettingsFragment(
                             replace(R.id.content, LegacyManageShortcutsSettingsFragment::class.java, null)
                         }
                         addToBackStack(getString(commonR.string.shortcuts))
+                    }
+                    return@setOnPreferenceClickListener true
+                }
+                findPreference<Preference>("manage_action_shortcuts")?.setOnPreferenceClickListener {
+                    parentFragmentManager.commit {
+                        replace(R.id.content, ActionShortcutsSettingsFragment::class.java, null)
+                        addToBackStack(getString(commonR.string.action_shortcuts_title))
                     }
                     return@setOnPreferenceClickListener true
                 }
