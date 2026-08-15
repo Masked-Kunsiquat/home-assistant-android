@@ -5,10 +5,14 @@ import android.content.Intent
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import com.mikepenz.iconics.typeface.IIcon
+import com.mikepenz.iconics.typeface.library.community.material.CommunityMaterial
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.homeassistant.companion.android.R
 import io.homeassistant.companion.android.common.R as commonR
+import io.homeassistant.companion.android.common.util.getIconByMdiName
 import io.homeassistant.companion.android.database.shortcut.ActionShortcutEntity
+import io.homeassistant.companion.android.util.icondialog.toAdaptiveIcon
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -43,7 +47,7 @@ internal class ActionShortcutManager @Inject constructor(
         return ShortcutInfoCompat.Builder(context, shortcut.shortcutId)
             .setShortLabel(shortcut.label)
             .setLongLabel(shortcut.label)
-            .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
+            .setIcon(shortcut.icon()?.toAdaptiveIcon(context) ?: defaultIcon())
             .setIntent(intent)
             .build()
     }
@@ -60,6 +64,11 @@ internal class ActionShortcutManager @Inject constructor(
         ShortcutManagerCompat.pushDynamicShortcut(context, shortcutInfo)
         return shortcutInfo
     }
+
+    /** Resolves the stored icon name, or `null` when none was chosen or it is no longer known. */
+    private fun ActionShortcutEntity.icon(): IIcon? = iconName?.let { CommunityMaterial.getIconByMdiName(it) }
+
+    private fun defaultIcon(): IconCompat = IconCompat.createWithResource(context, R.mipmap.ic_launcher)
 
     /**
      * How many shortcuts the launcher will publish for this app.

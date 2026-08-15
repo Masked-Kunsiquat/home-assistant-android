@@ -21,7 +21,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -31,10 +33,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.homeassistant.companion.android.common.R as commonR
+import io.homeassistant.companion.android.common.compose.composable.ButtonSize
 import io.homeassistant.companion.android.common.compose.composable.HAAccentButton
 import io.homeassistant.companion.android.common.compose.composable.HACheckbox
 import io.homeassistant.companion.android.common.compose.composable.HADropdownItem
 import io.homeassistant.companion.android.common.compose.composable.HADropdownMenu
+import io.homeassistant.companion.android.common.compose.composable.HAFilledButton
 import io.homeassistant.companion.android.common.compose.composable.HAInputChip
 import io.homeassistant.companion.android.common.compose.composable.HATextField
 import io.homeassistant.companion.android.common.compose.composable.HATopBar
@@ -43,7 +47,10 @@ import io.homeassistant.companion.android.common.compose.theme.HATextStyle
 import io.homeassistant.companion.android.common.compose.theme.HAThemeForPreview
 import io.homeassistant.companion.android.common.data.integration.display.EntityDisplay
 import io.homeassistant.companion.android.common.data.integration.display.EntityDisplayState
+import io.homeassistant.companion.android.common.util.mdiName
+import io.homeassistant.companion.android.util.compose.HomeAssistantAppTheme
 import io.homeassistant.companion.android.util.compose.entity.EntityPicker
+import io.homeassistant.companion.android.util.icondialog.IconDialog
 
 private val MaxFormWidth = 600.dp
 
@@ -70,6 +77,7 @@ internal fun ActionShortcutScreen(viewModel: ActionShortcutConfigureViewModel) {
         onActionSelected = viewModel::onActionSelected,
         onEntityAdded = viewModel::onEntityAdded,
         onEntityRemoved = viewModel::onEntityRemoved,
+        onIconSelected = viewModel::onIconSelected,
         onLabelChanged = viewModel::onLabelChanged,
         onAdditionalDataChanged = viewModel::onAdditionalDataChanged,
         onRequireAuthenticationChanged = viewModel::onRequireAuthenticationChanged,
@@ -90,6 +98,7 @@ internal fun ActionShortcutScreenContent(
     onActionSelected: (String) -> Unit,
     onEntityAdded: (String?) -> Unit,
     onEntityRemoved: (String) -> Unit,
+    onIconSelected: (String?) -> Unit,
     onLabelChanged: (String) -> Unit,
     onAdditionalDataChanged: (String) -> Unit,
     onRequireAuthenticationChanged: (Boolean) -> Unit,
@@ -141,6 +150,10 @@ internal fun ActionShortcutScreenContent(
                 selectedEntityIds = state.selectedEntityIds,
                 onEntityAdded = onEntityAdded,
                 onEntityRemoved = onEntityRemoved,
+            )
+            IconSelector(
+                selectedIconName = state.selectedIconName,
+                onIconSelected = onIconSelected,
             )
             HATextField(
                 value = state.label,
@@ -259,6 +272,48 @@ private fun EntityTargets(
     }
 }
 
+/**
+ * Picks the icon the launcher shows, falling back to the app icon when none is chosen.
+ */
+@Composable
+private fun IconSelector(selectedIconName: String?, onIconSelected: (String?) -> Unit) {
+    var showIconDialog by remember { mutableStateOf(false) }
+
+    if (showIconDialog) {
+        // TODO Migrate IconDialog to Material 3 https://github.com/home-assistant/android/issues/7156
+        HomeAssistantAppTheme {
+            IconDialog(
+                onSelect = { icon ->
+                    onIconSelected(icon.mdiName)
+                    showIconDialog = false
+                },
+                onDismissRequest = { showIconDialog = false },
+            )
+        }
+    }
+
+    Row(
+        modifier = Modifier.formControlWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(HADimens.SPACE2),
+    ) {
+        HAFilledButton(
+            text = stringResource(commonR.string.action_shortcut_icon),
+            onClick = { showIconDialog = true },
+            size = ButtonSize.SMALL,
+        )
+        if (selectedIconName != null) {
+            HAInputChip(
+                text = selectedIconName,
+                onClick = { onIconSelected(null) },
+                selected = true,
+                trailingIcon = Icons.Default.Close,
+                trailingIconContentDescription = stringResource(commonR.string.action_shortcut_icon_clear),
+            )
+        }
+    }
+}
+
 @Composable
 private fun AdditionalDataField(additionalData: String, errorRes: Int?, onAdditionalDataChanged: (String) -> Unit) {
     HATextField(
@@ -328,6 +383,7 @@ private fun ActionShortcutScreenLoadingPreview() {
             onActionSelected = {},
             onEntityAdded = {},
             onEntityRemoved = {},
+            onIconSelected = {},
             onLabelChanged = {},
             onAdditionalDataChanged = {},
             onRequireAuthenticationChanged = {},
@@ -362,6 +418,7 @@ private fun ActionShortcutScreenConfiguredPreview() {
             onActionSelected = {},
             onEntityAdded = {},
             onEntityRemoved = {},
+            onIconSelected = {},
             onLabelChanged = {},
             onAdditionalDataChanged = {},
             onRequireAuthenticationChanged = {},

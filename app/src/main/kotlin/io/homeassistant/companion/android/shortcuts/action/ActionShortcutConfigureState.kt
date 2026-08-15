@@ -35,6 +35,8 @@ internal data class ActionShortcutConfigureState(
     val entityDisplayState: EntityDisplayState<EntityDisplay> = EntityDisplayState.Loading,
     val selectedEntityIds: List<String> = emptyList(),
     val label: String = "",
+    /** Material Design Icons name, for example `mdi:lightbulb`, or null for the app icon. */
+    val selectedIconName: String? = null,
     val additionalData: String = "",
     /**
      * Set when [additionalData] is not a JSON object. Computed when the text changes rather than

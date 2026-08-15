@@ -33,6 +33,7 @@ private data class FormSnapshot(
     val action: String? = null,
     val entityIds: List<String> = emptyList(),
     val label: String = "",
+    val iconName: String? = null,
     val additionalData: String = "",
     val requireAuthentication: Boolean = false,
 ) {
@@ -42,6 +43,7 @@ private data class FormSnapshot(
         action = state.selectedAction,
         entityIds = state.selectedEntityIds,
         label = state.label,
+        iconName = state.selectedIconName,
         additionalData = state.additionalData,
         requireAuthentication = state.requireAuthentication,
     )
@@ -114,6 +116,7 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
                 selectedAction = existing.action,
                 selectedEntityIds = entityIds,
                 label = existing.label,
+                selectedIconName = existing.iconName,
                 additionalData = additionalData,
                 requireAuthentication = existing.requireAuthentication,
                 isEditing = true,
@@ -179,6 +182,16 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
         _state.update { it.copy(selectedEntityIds = it.selectedEntityIds - entityId) }
     }
 
+    /**
+     * Sets the icon shown in the launcher.
+     *
+     * Takes the Material Design Icons name rather than an icon object, so the view model stays free
+     * of drawable types.
+     */
+    fun onIconSelected(iconName: String?) {
+        _state.update { it.copy(selectedIconName = iconName) }
+    }
+
     fun onLabelChanged(label: String) {
         _state.update { it.copy(label = label) }
     }
@@ -218,6 +231,7 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
                     action = action,
                     actionData = buildActionData(current),
                     label = current.label,
+                    iconName = current.selectedIconName,
                     requireAuthentication = current.requireAuthentication,
                 ),
             )

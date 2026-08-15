@@ -29,6 +29,8 @@
     <string name="action_shortcuts_title">Action shortcuts</string>
     <string name="action_shortcuts_used">%1$d of %2$d used</string>
     <string name="action_shortcut_entry">Action shortcut</string>
+    <string name="action_shortcut_icon">Choose icon</string>
+    <string name="action_shortcut_icon_clear">Use the app icon instead</string>
     <string name="action_shortcut_label">Shortcut name</string>
     <string name="action_shortcut_require_authentication">Require authentication</string>
     <string name="action_shortcut_require_authentication_summary">Ask for your device unlock before running this action. The shortcut can no longer run without interaction, so automation routines will not be able to trigger it.</string>
