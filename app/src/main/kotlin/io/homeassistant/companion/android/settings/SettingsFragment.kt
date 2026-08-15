@@ -228,12 +228,17 @@ class SettingsFragment(
                     }
                     return@setOnPreferenceClickListener true
                 }
-                findPreference<Preference>("manage_action_shortcuts")?.setOnPreferenceClickListener {
-                    parentFragmentManager.commit {
-                        replace(R.id.content, ActionShortcutsSettingsFragment::class.java, null)
-                        addToBackStack(getString(commonR.string.action_shortcuts_title))
+                findPreference<Preference>("manage_action_shortcuts")?.apply {
+                    // Launcher shortcuts and the routine apps that run them are not an Automotive
+                    // concept, and its manifest does not declare the configuration activity.
+                    isVisible = !isAutomotive
+                    setOnPreferenceClickListener {
+                        parentFragmentManager.commit {
+                            replace(R.id.content, ActionShortcutsSettingsFragment::class.java, null)
+                            addToBackStack(getString(commonR.string.action_shortcuts_title))
+                        }
+                        return@setOnPreferenceClickListener true
                     }
-                    return@setOnPreferenceClickListener true
                 }
             }
 

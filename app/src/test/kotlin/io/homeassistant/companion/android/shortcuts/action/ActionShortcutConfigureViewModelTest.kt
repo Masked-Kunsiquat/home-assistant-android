@@ -15,8 +15,7 @@ import io.homeassistant.companion.android.util.mockServer
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -145,26 +144,22 @@ class ActionShortcutConfigureViewModelTest {
     }
 
     @Test
-    fun `Given a slow server when another is selected then its catalog does not replace the new one`() = runTest {
-        val slowRepository = mockk<IntegrationRepository> {
-            coEvery { getServices() } coAnswers {
-                delay(1.seconds)
-                listOf(action("fan", "toggle"))
-            }
+    fun `Given a server is slow to answer when another is selected then its catalog is discarded`() = runViewModelTest { viewModel ->
+        // Held open so the first server can answer after the second already has.
+        val firstServerReply = CompletableDeferred<List<Action>>()
+        val firstServerRepository = mockk<IntegrationRepository> {
+            coEvery { getServices() } coAnswers { firstServerReply.await() }
         }
-        coEvery { serverManager.getServer(any<Int>()) } returns null
-        coEvery { serverManager.integrationRepository(1) } returns slowRepository
+        coEvery { serverManager.integrationRepository(1) } returns firstServerRepository
         coEvery { serverManager.integrationRepository(2) } returns integrationRepository
         coEvery { integrationRepository.getServices() } returns listOf(action("light", "turn_off"))
+        advanceUntilIdle()
 
-        val viewModel = ActionShortcutConfigureViewModel(
-            serverManager,
-            entitiesForDisplayManager,
-            actionShortcutRepository,
-            SavedStateHandle(),
-        )
         viewModel.onServerSelected(1)
+        advanceUntilIdle()
         viewModel.onServerSelected(2)
+        advanceUntilIdle()
+        firstServerReply.complete(listOf(action("fan", "toggle")))
         advanceUntilIdle()
 
         val catalog = viewModel.state.value.actionCatalogState as ActionCatalogState.Loaded
