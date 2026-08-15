@@ -2,6 +2,7 @@ package io.homeassistant.companion.android.shortcuts.action
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Stable
+import io.homeassistant.companion.android.common.R as commonR
 import io.homeassistant.companion.android.common.compose.composable.HADropdownItem
 import io.homeassistant.companion.android.common.data.integration.display.EntityDisplay
 import io.homeassistant.companion.android.common.data.integration.display.EntityDisplayState
@@ -41,9 +42,18 @@ internal data class ActionShortcutConfigureState(
      */
     @StringRes val additionalDataError: Int? = null,
     val requireAuthentication: Boolean = false,
+    /** True when an existing shortcut is being changed rather than a new one created. */
+    val isEditing: Boolean = false,
 ) {
     val showServerSelector = serversDropdownItems.size > 1 ||
         serversDropdownItems.none { it.key == selectedServerId }
+
+    @StringRes
+    val saveButtonLabel = if (isEditing) {
+        commonR.string.action_shortcut_save
+    } else {
+        commonR.string.action_shortcut_create
+    }
 
     val isSaveEnabled = selectedDomain != null &&
         selectedAction != null &&

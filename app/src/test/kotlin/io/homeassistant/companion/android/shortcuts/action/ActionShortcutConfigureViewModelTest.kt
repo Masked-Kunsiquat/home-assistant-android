@@ -1,5 +1,6 @@
 package io.homeassistant.companion.android.shortcuts.action
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import io.homeassistant.companion.android.common.R as commonR
 import io.homeassistant.companion.android.common.data.integration.Action
@@ -8,6 +9,7 @@ import io.homeassistant.companion.android.common.data.integration.IntegrationRep
 import io.homeassistant.companion.android.common.data.integration.display.EntitiesForDisplayManager
 import io.homeassistant.companion.android.common.data.integration.display.EntityDisplayState
 import io.homeassistant.companion.android.common.data.servers.ServerManager
+import io.homeassistant.companion.android.database.shortcut.ActionShortcutEntity
 import io.homeassistant.companion.android.testing.unit.MainDispatcherJUnit5Extension
 import io.mockk.coEvery
 import io.mockk.every
@@ -33,6 +35,7 @@ class ActionShortcutConfigureViewModelTest {
     private val entitiesForDisplayManager = mockk<EntitiesForDisplayManager> {
         every { observe(any(), any()) } returns emptyFlow()
     }
+    private val actionShortcutRepository = mockk<ActionShortcutRepository>()
     private val serverManager = mockk<ServerManager> {
         every { serversFlow } returns flowOf(emptyList())
         coEvery { integrationRepository(any()) } returns integrationRepository
@@ -53,11 +56,72 @@ class ActionShortcutConfigureViewModelTest {
             action("light", "turn_off"),
             action("lock", "unlock"),
         ),
+        editing: ActionShortcutEntity? = null,
         body: suspend TestScope.(ActionShortcutConfigureViewModel) -> Unit,
     ) = runTest {
         coEvery { integrationRepository.getServices() } returns actions
-        body(ActionShortcutConfigureViewModel(serverManager, entitiesForDisplayManager))
+        coEvery { actionShortcutRepository.get(any()) } returns editing
+        val savedStateHandle = SavedStateHandle(
+            editing?.let { mapOf(EXTRA_SHORTCUT_ID to it.shortcutId) }.orEmpty(),
+        )
+        body(
+            ActionShortcutConfigureViewModel(
+                serverManager,
+                entitiesForDisplayManager,
+                actionShortcutRepository,
+                savedStateHandle,
+            ),
+        )
         advanceUntilIdle()
+    }
+
+    private fun storedShortcut(
+        actionData: String = """{"entity_id":["light.ceiling","light.nightstand"],"transition":2}""",
+    ) = ActionShortcutEntity(
+        shortcutId = "ha_action_existing",
+        serverId = 0,
+        domain = "light",
+        action = "turn_off",
+        actionData = actionData,
+        label = "Ceiling off",
+        requireAuthentication = true,
+    )
+
+    @Test
+    fun `Given an existing shortcut when the screen opens then the form is filled from it`() = runViewModelTest(editing = storedShortcut()) { viewModel ->
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals("light", state.selectedDomain)
+        assertEquals("turn_off", state.selectedAction)
+        assertEquals(listOf("light.ceiling", "light.nightstand"), state.selectedEntityIds)
+        assertEquals("Ceiling off", state.label)
+        assertEquals("""{"transition":2}""", state.additionalData)
+        assertTrue(state.requireAuthentication)
+        assertTrue(state.isEditing)
+    }
+
+    @Test
+    fun `Given an existing shortcut when the screen opens then its integration offers its actions`() = runViewModelTest(editing = storedShortcut()) { viewModel ->
+        advanceUntilIdle()
+
+        val catalog = viewModel.state.value.actionCatalogState as ActionCatalogState.Loaded
+        assertEquals(listOf("turn_off", "turn_on"), catalog.actionItems.map { it.key })
+    }
+
+    @Test
+    fun `Given an existing shortcut when saving then the same shortcut is replaced`() = runViewModelTest(editing = storedShortcut()) { viewModel ->
+        advanceUntilIdle()
+        viewModel.onLabelChanged("Renamed")
+
+        viewModel.savedShortcut.test {
+            viewModel.onSaveClicked()
+
+            val saved = awaitItem()
+            assertEquals("ha_action_existing", saved.shortcutId)
+            assertEquals("Renamed", saved.label)
+            cancelAndConsumeRemainingEvents()
+        }
     }
 
     @Test

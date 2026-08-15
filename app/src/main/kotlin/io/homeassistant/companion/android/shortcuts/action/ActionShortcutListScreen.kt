@@ -1,5 +1,6 @@
 package io.homeassistant.companion.android.shortcuts.action
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,12 +35,17 @@ import io.homeassistant.companion.android.common.compose.theme.HAThemeForPreview
 private val MaxContentWidth = 600.dp
 
 @Composable
-internal fun ActionShortcutListScreen(viewModel: ActionShortcutListViewModel, onCreateClick: () -> Unit) {
+internal fun ActionShortcutListScreen(
+    viewModel: ActionShortcutListViewModel,
+    onCreateClick: () -> Unit,
+    onEditClick: (String) -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     ActionShortcutListContent(
         state = state,
         onCreateClick = onCreateClick,
+        onEditClick = onEditClick,
         onDeleteClick = viewModel::onDeleteClicked,
     )
 }
@@ -48,6 +55,7 @@ internal fun ActionShortcutListScreen(viewModel: ActionShortcutListViewModel, on
 internal fun ActionShortcutListContent(
     state: ActionShortcutListState,
     onCreateClick: () -> Unit,
+    onEditClick: (String) -> Unit,
     onDeleteClick: (String) -> Unit,
 ) {
     Column(
@@ -79,6 +87,7 @@ internal fun ActionShortcutListContent(
         state.shortcuts.forEach { shortcut ->
             ActionShortcutRow(
                 shortcut = shortcut,
+                onEditClick = { onEditClick(shortcut.shortcutId) },
                 onDeleteClick = { onDeleteClick(shortcut.shortcutId) },
             )
         }
@@ -100,8 +109,8 @@ internal fun ActionShortcutListContent(
 }
 
 @Composable
-private fun ActionShortcutRow(shortcut: ActionShortcutListItem, onDeleteClick: () -> Unit) {
-    HASettingsCard(modifier = Modifier.contentWidth()) {
+private fun ActionShortcutRow(shortcut: ActionShortcutListItem, onEditClick: () -> Unit, onDeleteClick: () -> Unit) {
+    HASettingsCard(modifier = Modifier.contentWidth().clickable(role = Role.Button, onClick = onEditClick)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -141,6 +150,7 @@ private fun ActionShortcutListEmptyPreview() {
         ActionShortcutListContent(
             state = ActionShortcutListState(isLoading = false, maxShortcuts = 15),
             onCreateClick = {},
+            onEditClick = {},
             onDeleteClick = {},
         )
     }
@@ -160,6 +170,7 @@ private fun ActionShortcutListPreview() {
                 isLoading = false,
             ),
             onCreateClick = {},
+            onEditClick = {},
             onDeleteClick = {},
         )
     }

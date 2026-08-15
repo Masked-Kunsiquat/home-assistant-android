@@ -1,5 +1,6 @@
 package io.homeassistant.companion.android.shortcuts.action
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,13 +29,16 @@ import timber.log.Timber
 /** Prefix identifying shortcuts created by this feature, so other shortcut types can be told apart. */
 internal const val ACTION_SHORTCUT_ID_PREFIX = "ha_action_"
 
-private const val ENTITY_ID_KEY = "entity_id"
-
 @HiltViewModel
 internal class ActionShortcutConfigureViewModel @Inject constructor(
     private val serverManager: ServerManager,
     private val entitiesForDisplayManager: EntitiesForDisplayManager,
+    private val actionShortcutRepository: ActionShortcutRepository,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    /** Set when an existing shortcut is being changed, so saving keeps its id. */
+    private val editedShortcutId: String? = savedStateHandle[EXTRA_SHORTCUT_ID]
 
     private val _state = MutableStateFlow(ActionShortcutConfigureState())
     val state: StateFlow<ActionShortcutConfigureState> = _state.asStateFlow()
@@ -64,7 +68,28 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
                 }
             }
         }
-        loadServer(_state.value.selectedServerId)
+        viewModelScope.launch {
+            restoreEditedShortcut()
+            loadServer(_state.value.selectedServerId)
+        }
+    }
+
+    /** Fills the form from the shortcut being changed, if there is one. */
+    private suspend fun restoreEditedShortcut() {
+        val existing = editedShortcutId?.let { actionShortcutRepository.get(it) } ?: return
+        val (entityIds, additionalData) = existing.actionData.splitActionData()
+        _state.update { current ->
+            current.copy(
+                selectedServerId = existing.serverId,
+                selectedDomain = existing.domain,
+                selectedAction = existing.action,
+                selectedEntityIds = entityIds,
+                label = existing.label,
+                additionalData = additionalData,
+                requireAuthentication = existing.requireAuthentication,
+                isEditing = true,
+            )
+        }
     }
 
     fun onServerSelected(serverId: Int) {
@@ -137,7 +162,7 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
         viewModelScope.launch {
             _savedShortcut.emit(
                 ActionShortcutEntity(
-                    shortcutId = "$ACTION_SHORTCUT_ID_PREFIX${UUID.randomUUID()}",
+                    shortcutId = editedShortcutId ?: "$ACTION_SHORTCUT_ID_PREFIX${UUID.randomUUID()}",
                     serverId = current.selectedServerId,
                     domain = domain,
                     action = action,
@@ -172,11 +197,13 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
             // Grouping the full catalog can be expensive on large instances, so it stays off Main.
             actionsByDomain = withContext(Dispatchers.Default) { actions.groupByDomain() }
             _state.update { current ->
+                val loaded = ActionCatalogState.Loaded(
+                    domainItems = actionsByDomain.keys.map { HADropdownItem(key = it, label = it) },
+                    actionItems = emptyList(),
+                )
+                // An edited shortcut already has an integration, so offer its actions right away.
                 current.copy(
-                    actionCatalogState = ActionCatalogState.Loaded(
-                        domainItems = actionsByDomain.keys.map { HADropdownItem(key = it, label = it) },
-                        actionItems = emptyList(),
-                    ),
+                    actionCatalogState = current.selectedDomain?.let { loaded.withActionsFor(it) } ?: loaded,
                 )
             }
         }

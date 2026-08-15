@@ -145,7 +145,7 @@ internal fun ActionShortcutScreenContent(
                 onRequireAuthenticationChanged = onRequireAuthenticationChanged,
             )
             HAAccentButton(
-                text = stringResource(commonR.string.action_shortcut_create),
+                text = stringResource(state.saveButtonLabel),
                 onClick = onCreateClick,
                 modifier = Modifier.formControlWidth(),
                 enabled = state.isSaveEnabled,

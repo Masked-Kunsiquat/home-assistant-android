@@ -19,6 +19,7 @@
     <string name="action_shortcut_delete">Delete shortcut</string>
     <string name="action_shortcut_deleted">This shortcut was deleted</string>
     <string name="action_shortcut_requires_authentication">Authentication</string>
+    <string name="action_shortcut_save">Save shortcut</string>
     <string name="action_shortcuts_empty">No action shortcuts yet. Create one to run a Home Assistant action from your launcher or an automation routine.</string>
     <string name="action_shortcuts_limit_reached">The launcher only publishes %1$d shortcuts. Delete one before creating another, otherwise the least recently used stops appearing in routines.</string>
     <string name="action_shortcuts_summary">Run Home Assistant actions from your launcher or automation routines</string>

@@ -24,13 +24,21 @@ class ActionShortcutsSettingsFragment : Fragment() {
                 HATheme {
                     ActionShortcutListScreen(
                         viewModel = viewModel,
-                        onCreateClick = {
-                            startActivity(Intent(requireContext(), ActionShortcutActivity::class.java))
-                        },
+                        onCreateClick = { openConfiguration(shortcutId = null) },
+                        onEditClick = { shortcutId -> openConfiguration(shortcutId) },
                     )
                 }
             }
         }
+    }
+
+    /** Opens the configuration screen, for a new shortcut or to change [shortcutId]. */
+    private fun openConfiguration(shortcutId: String?) {
+        startActivity(
+            Intent(requireContext(), ActionShortcutActivity::class.java).apply {
+                shortcutId?.let { putExtra(EXTRA_SHORTCUT_ID, it) }
+            },
+        )
     }
 
     override fun onResume() {

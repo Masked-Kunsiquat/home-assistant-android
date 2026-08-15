@@ -26,3 +26,28 @@ internal fun String.decodeActionDataOrNull(): Map<String, Any?>? {
 
 /** Encodes action data for storage. */
 internal fun Map<String, Any?>.encodeActionData(): String = kotlinJsonMapper.encodeToString(MapAnySerializer, this)
+
+internal const val ENTITY_ID_KEY = "entity_id"
+
+/** Stored action data split back into the parts the configuration screen edits separately. */
+internal data class ActionDataParts(val entityIds: List<String>, val additionalData: String)
+
+/**
+ * Splits stored action data into its targets and whatever else it carries, so an existing shortcut
+ * can be reopened with its entities shown as targets rather than as raw JSON.
+ *
+ * Data that cannot be read is handed back untouched for the user to fix rather than discarded.
+ */
+internal fun String.splitActionData(): ActionDataParts {
+    val data = decodeActionDataOrNull() ?: return ActionDataParts(emptyList(), this)
+    val entityIds = when (val target = data[ENTITY_ID_KEY]) {
+        is String -> listOf(target)
+        is List<*> -> target.filterIsInstance<String>()
+        else -> emptyList()
+    }
+    val remaining = data - ENTITY_ID_KEY
+    return ActionDataParts(
+        entityIds = entityIds,
+        additionalData = if (remaining.isEmpty()) "" else remaining.encodeActionData(),
+    )
+}
