@@ -44,6 +44,8 @@ internal data class ActionShortcutConfigureState(
     val requireAuthentication: Boolean = false,
     /** True when an existing shortcut is being changed rather than a new one created. */
     val isEditing: Boolean = false,
+    /** Set when leaving was requested with changes that have not been saved. */
+    val showDiscardConfirmation: Boolean = false,
 ) {
     val showServerSelector = serversDropdownItems.size > 1 ||
         serversDropdownItems.none { it.key == selectedServerId }

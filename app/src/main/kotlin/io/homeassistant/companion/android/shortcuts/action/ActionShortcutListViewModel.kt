@@ -5,11 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,6 +28,8 @@ internal data class ActionShortcutListState(
     /** How many shortcuts the launcher will publish; the rest stop appearing in routine apps. */
     val maxShortcuts: Int = 0,
     val isLoading: Boolean = true,
+    /** The shortcut awaiting delete confirmation, if the user asked to remove one. */
+    val pendingDelete: ActionShortcutListItem? = null,
 ) {
     val isEmpty = !isLoading && shortcuts.isEmpty()
 
@@ -45,6 +45,8 @@ internal class ActionShortcutListViewModel @Inject constructor(
     private val _state = MutableStateFlow(ActionShortcutListState())
     val state: StateFlow<ActionShortcutListState> = _state.asStateFlow()
 
+    // The mapping below stays on the caller's dispatcher: the list is bounded by the platform
+    // shortcut limit, so it is a handful of items rather than a server's full entity list.
     init {
         viewModelScope.launch {
             val maxShortcuts = actionShortcutManager.maxShortcutCount()
@@ -59,8 +61,6 @@ internal class ActionShortcutListViewModel @Inject constructor(
                         )
                     }
                 }
-                // Mapping happens off Main so a long list never runs during composition.
-                .flowOn(Dispatchers.Default)
                 .collect { items ->
                     _state.update {
                         it.copy(shortcuts = items, maxShortcuts = maxShortcuts, isLoading = false)
@@ -69,7 +69,20 @@ internal class ActionShortcutListViewModel @Inject constructor(
         }
     }
 
-    fun onDeleteClicked(shortcutId: String) {
-        viewModelScope.launch { actionShortcutManager.delete(shortcutId) }
+    /** Asks to remove [shortcutId]; nothing is deleted until it is confirmed. */
+    fun onDeleteRequested(shortcutId: String) {
+        _state.update { current ->
+            current.copy(pendingDelete = current.shortcuts.firstOrNull { it.shortcutId == shortcutId })
+        }
+    }
+
+    fun onDeleteConfirmed() {
+        val pending = _state.value.pendingDelete ?: return
+        _state.update { it.copy(pendingDelete = null) }
+        viewModelScope.launch { actionShortcutManager.delete(pending.shortcutId) }
+    }
+
+    fun onDeleteCancelled() {
+        _state.update { it.copy(pendingDelete = null) }
     }
 }

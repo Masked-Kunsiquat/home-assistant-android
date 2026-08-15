@@ -48,7 +48,7 @@ import io.homeassistant.companion.android.util.compose.entity.EntityPicker
 private val MaxFormWidth = 600.dp
 
 @Composable
-internal fun ActionShortcutScreen(viewModel: ActionShortcutConfigureViewModel, onClose: () -> Unit) {
+internal fun ActionShortcutScreen(viewModel: ActionShortcutConfigureViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -62,7 +62,9 @@ internal fun ActionShortcutScreen(viewModel: ActionShortcutConfigureViewModel, o
     ActionShortcutScreenContent(
         state = state,
         snackbarHostState = snackbarHostState,
-        onClose = onClose,
+        onClose = viewModel::onCloseRequested,
+        onDiscardConfirm = viewModel::onDiscardConfirmed,
+        onDiscardCancel = viewModel::onDiscardCancelled,
         onServerSelected = viewModel::onServerSelected,
         onDomainSelected = viewModel::onDomainSelected,
         onActionSelected = viewModel::onActionSelected,
@@ -81,6 +83,8 @@ internal fun ActionShortcutScreenContent(
     state: ActionShortcutConfigureState,
     snackbarHostState: SnackbarHostState,
     onClose: () -> Unit,
+    onDiscardConfirm: () -> Unit,
+    onDiscardCancel: () -> Unit,
     onServerSelected: (Int) -> Unit,
     onDomainSelected: (String) -> Unit,
     onActionSelected: (String) -> Unit,
@@ -91,6 +95,15 @@ internal fun ActionShortcutScreenContent(
     onRequireAuthenticationChanged: (Boolean) -> Unit,
     onCreateClick: () -> Unit,
 ) {
+    if (state.showDiscardConfirmation) {
+        ActionShortcutConfirmDialog(
+            message = stringResource(commonR.string.action_shortcut_discard_confirm),
+            confirmLabel = stringResource(commonR.string.action_shortcut_discard),
+            onConfirm = onDiscardConfirm,
+            onDismiss = onDiscardCancel,
+        )
+    }
+
     Scaffold(
         topBar = {
             HATopBar(
@@ -308,6 +321,8 @@ private fun ActionShortcutScreenLoadingPreview() {
             state = ActionShortcutConfigureState(),
             snackbarHostState = SnackbarHostState(),
             onClose = {},
+            onDiscardConfirm = {},
+            onDiscardCancel = {},
             onServerSelected = {},
             onDomainSelected = {},
             onActionSelected = {},
@@ -340,6 +355,8 @@ private fun ActionShortcutScreenConfiguredPreview() {
             ),
             snackbarHostState = SnackbarHostState(),
             onClose = {},
+            onDiscardConfirm = {},
+            onDiscardCancel = {},
             onServerSelected = {},
             onDomainSelected = {},
             onActionSelected = {},

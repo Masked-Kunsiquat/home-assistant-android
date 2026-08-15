@@ -3,6 +3,7 @@ package io.homeassistant.companion.android.shortcuts.action
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -39,9 +40,18 @@ class ActionShortcutActivity : BaseActivity() {
             }
         }
 
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.closeScreen.collect { finish() }
+            }
+        }
+
+        // Back has to ask about unsaved changes too, not just the close button.
+        onBackPressedDispatcher.addCallback(this) { viewModel.onCloseRequested() }
+
         setContent {
             HATheme {
-                ActionShortcutScreen(viewModel = viewModel, onClose = ::finish)
+                ActionShortcutScreen(viewModel = viewModel)
             }
         }
     }

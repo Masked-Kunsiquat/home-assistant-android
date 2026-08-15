@@ -46,7 +46,9 @@ internal fun ActionShortcutListScreen(
         state = state,
         onCreateClick = onCreateClick,
         onEditClick = onEditClick,
-        onDeleteClick = viewModel::onDeleteClicked,
+        onDeleteClick = viewModel::onDeleteRequested,
+        onDeleteConfirm = viewModel::onDeleteConfirmed,
+        onDeleteCancel = viewModel::onDeleteCancelled,
     )
 }
 
@@ -57,7 +59,18 @@ internal fun ActionShortcutListContent(
     onCreateClick: () -> Unit,
     onEditClick: (String) -> Unit,
     onDeleteClick: (String) -> Unit,
+    onDeleteConfirm: () -> Unit,
+    onDeleteCancel: () -> Unit,
 ) {
+    state.pendingDelete?.let { pending ->
+        ActionShortcutConfirmDialog(
+            message = stringResource(commonR.string.action_shortcut_delete_confirm, pending.label),
+            confirmLabel = stringResource(commonR.string.delete),
+            onConfirm = onDeleteConfirm,
+            onDismiss = onDeleteCancel,
+        )
+    }
+
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -152,6 +165,8 @@ private fun ActionShortcutListEmptyPreview() {
             onCreateClick = {},
             onEditClick = {},
             onDeleteClick = {},
+            onDeleteConfirm = {},
+            onDeleteCancel = {},
         )
     }
 }
@@ -172,6 +187,8 @@ private fun ActionShortcutListPreview() {
             onCreateClick = {},
             onEditClick = {},
             onDeleteClick = {},
+            onDeleteConfirm = {},
+            onDeleteCancel = {},
         )
     }
 }

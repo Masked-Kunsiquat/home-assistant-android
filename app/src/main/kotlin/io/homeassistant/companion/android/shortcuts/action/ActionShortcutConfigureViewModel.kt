@@ -26,6 +26,27 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+/** The parts of the form a user can change, compared to decide whether anything would be lost. */
+private data class FormSnapshot(
+    val serverId: Int = ServerManager.SERVER_ID_ACTIVE,
+    val domain: String? = null,
+    val action: String? = null,
+    val entityIds: List<String> = emptyList(),
+    val label: String = "",
+    val additionalData: String = "",
+    val requireAuthentication: Boolean = false,
+) {
+    constructor(state: ActionShortcutConfigureState) : this(
+        serverId = state.selectedServerId,
+        domain = state.selectedDomain,
+        action = state.selectedAction,
+        entityIds = state.selectedEntityIds,
+        label = state.label,
+        additionalData = state.additionalData,
+        requireAuthentication = state.requireAuthentication,
+    )
+}
+
 /** Prefix identifying shortcuts created by this feature, so other shortcut types can be told apart. */
 internal const val ACTION_SHORTCUT_ID_PREFIX = "ha_action_"
 
@@ -52,6 +73,14 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
 
     /** Emits once the user has configured a shortcut, for the caller to publish. */
     val savedShortcut: SharedFlow<ActionShortcutEntity> = _savedShortcut.asSharedFlow()
+
+    private val _closeScreen = MutableSharedFlow<Unit>()
+
+    /** Emits when the screen should close, once any unsaved changes have been dealt with. */
+    val closeScreen: SharedFlow<Unit> = _closeScreen.asSharedFlow()
+
+    /** The form as it was last saved or loaded, to tell real edits from an untouched screen. */
+    private var savedForm = FormSnapshot()
 
     /** Every action the selected server offers, keyed by integration. Kept out of the state. */
     private var actionsByDomain: Map<String, List<String>> = emptyMap()
@@ -90,6 +119,27 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
                 isEditing = true,
             )
         }
+        savedForm = FormSnapshot(_state.value)
+    }
+
+    /**
+     * Asks to leave the screen, confirming first when there is something to lose.
+     */
+    fun onCloseRequested() {
+        if (FormSnapshot(_state.value) == savedForm) {
+            viewModelScope.launch { _closeScreen.emit(Unit) }
+        } else {
+            _state.update { it.copy(showDiscardConfirmation = true) }
+        }
+    }
+
+    fun onDiscardConfirmed() {
+        _state.update { it.copy(showDiscardConfirmation = false) }
+        viewModelScope.launch { _closeScreen.emit(Unit) }
+    }
+
+    fun onDiscardCancelled() {
+        _state.update { it.copy(showDiscardConfirmation = false) }
     }
 
     fun onServerSelected(serverId: Int) {

@@ -17,6 +17,9 @@
     <string name="action_shortcut_actions_unavailable">Unable to load the actions available on this server</string>
     <string name="action_shortcut_create">Create shortcut</string>
     <string name="action_shortcut_delete">Delete shortcut</string>
+    <string name="action_shortcut_delete_confirm">Delete “%1$s”? Any copy on your home screen stops working, and automation routines can no longer run it.</string>
+    <string name="action_shortcut_discard">Discard changes</string>
+    <string name="action_shortcut_discard_confirm">Leave without saving? Your changes to this shortcut will be lost.</string>
     <string name="action_shortcut_deleted">This shortcut was deleted</string>
     <string name="action_shortcut_requires_authentication">Authentication</string>
     <string name="action_shortcut_save">Save shortcut</string>

@@ -125,6 +125,56 @@ class ActionShortcutConfigureViewModelTest {
     }
 
     @Test
+    fun `Given nothing was changed when leaving then the screen closes without asking`() = runViewModelTest { viewModel ->
+        advanceUntilIdle()
+
+        viewModel.closeScreen.test {
+            viewModel.onCloseRequested()
+
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+        assertFalse(viewModel.state.value.showDiscardConfirmation)
+    }
+
+    @Test
+    fun `Given an existing shortcut was only opened when leaving then the screen closes without asking`() = runViewModelTest(editing = storedShortcut()) { viewModel ->
+        advanceUntilIdle()
+
+        viewModel.closeScreen.test {
+            viewModel.onCloseRequested()
+
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `Given the form was changed when leaving then it asks before discarding`() = runViewModelTest { viewModel ->
+        advanceUntilIdle()
+        viewModel.onLabelChanged("Something")
+
+        viewModel.onCloseRequested()
+
+        assertTrue(viewModel.state.value.showDiscardConfirmation)
+    }
+
+    @Test
+    fun `Given discarding was confirmed when leaving then the screen closes`() = runViewModelTest { viewModel ->
+        advanceUntilIdle()
+        viewModel.onLabelChanged("Something")
+        viewModel.onCloseRequested()
+
+        viewModel.closeScreen.test {
+            viewModel.onDiscardConfirmed()
+
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+        assertFalse(viewModel.state.value.showDiscardConfirmation)
+    }
+
+    @Test
     fun `Given a server offering actions when the screen opens then integrations are listed`() = runViewModelTest { viewModel ->
         advanceUntilIdle()
 
