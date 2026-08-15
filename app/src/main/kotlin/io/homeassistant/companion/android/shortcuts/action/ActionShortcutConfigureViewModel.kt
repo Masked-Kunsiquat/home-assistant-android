@@ -87,6 +87,7 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
     /** Every action the selected server offers, keyed by integration. Kept out of the state. */
     private var actionsByDomain: Map<String, List<String>> = emptyMap()
 
+    private var loadActionsJob: Job? = null
     private var loadEntitiesJob: Job? = null
 
     init {
@@ -101,6 +102,7 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
         }
         viewModelScope.launch {
             restoreEditedShortcut()
+            resolveActiveServer()
             loadServer(_state.value.selectedServerId)
         }
     }
@@ -143,6 +145,18 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
 
     fun onDiscardCancelled() {
         _state.update { it.copy(showDiscardConfirmation = false) }
+    }
+
+    /**
+     * Replaces the "active server" placeholder with the id of the server it currently resolves to.
+     *
+     * A shortcut has to remember the server it was built against; storing the placeholder would
+     * make it follow whichever server happens to be active when it runs.
+     */
+    private suspend fun resolveActiveServer() {
+        if (_state.value.selectedServerId != ServerManager.SERVER_ID_ACTIVE) return
+        val activeServerId = serverManager.getServer()?.id ?: return
+        _state.update { it.copy(selectedServerId = activeServerId) }
     }
 
     fun onServerSelected(serverId: Int) {
@@ -244,7 +258,8 @@ internal class ActionShortcutConfigureViewModel @Inject constructor(
     }
 
     private fun loadActions(serverId: Int) {
-        viewModelScope.launch {
+        loadActionsJob?.cancel()
+        loadActionsJob = viewModelScope.launch {
             val actions = try {
                 serverManager.integrationRepository(serverId).getServices()
             } catch (e: CancellationException) {

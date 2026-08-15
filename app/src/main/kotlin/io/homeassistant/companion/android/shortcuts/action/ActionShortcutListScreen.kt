@@ -117,6 +117,9 @@ internal fun ActionShortcutListContent(
             text = stringResource(commonR.string.action_shortcut_create),
             onClick = onCreateClick,
             modifier = Modifier.contentWidth(),
+            // At the limit the launcher drops the least recently used shortcut, which would take
+            // an existing one away from routines without saying so.
+            enabled = !state.isAtLimit,
         )
     }
 }

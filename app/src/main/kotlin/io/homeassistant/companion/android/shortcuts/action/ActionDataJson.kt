@@ -40,12 +40,15 @@ internal data class ActionDataParts(val entityIds: List<String>, val additionalD
  */
 internal fun String.splitActionData(): ActionDataParts {
     val data = decodeActionDataOrNull() ?: return ActionDataParts(emptyList(), this)
-    val entityIds = when (val target = data[ENTITY_ID_KEY]) {
-        is String -> listOf(target)
-        is List<*> -> target.filterIsInstance<String>()
+    val target = data[ENTITY_ID_KEY]
+    val entityIds = when {
+        target is String && target.isNotBlank() -> listOf(target)
+        target is List<*> && target.isNotEmpty() && target.all { it is String } -> target.filterIsInstance<String>()
         else -> emptyList()
     }
-    val remaining = data - ENTITY_ID_KEY
+    // Only take entity_id out of the additional data when every target was understood. Anything
+    // else stays visible for the user to correct rather than disappearing on the next save.
+    val remaining = if (target == null || entityIds.isNotEmpty()) data - ENTITY_ID_KEY else data
     return ActionDataParts(
         entityIds = entityIds,
         additionalData = if (remaining.isEmpty()) "" else remaining.encodeActionData(),

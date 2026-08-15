@@ -21,6 +21,6 @@ interface ActionShortcutDao {
     suspend fun delete(shortcutId: String)
 
     /** Emits every stored action, re-emitting whenever the table changes. */
-    @Query("SELECT * FROM action_shortcuts")
+    @Query("SELECT * FROM action_shortcuts ORDER BY label COLLATE NOCASE, shortcut_id")
     fun getAllFlow(): Flow<List<ActionShortcutEntity>>
 }

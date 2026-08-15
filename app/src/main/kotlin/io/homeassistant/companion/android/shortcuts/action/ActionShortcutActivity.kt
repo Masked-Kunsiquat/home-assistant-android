@@ -20,8 +20,9 @@ import kotlinx.coroutines.launch
 /**
  * Configuration flow for a shortcut that runs a Home Assistant action.
  *
- * Reached through the launcher's shortcut picker (`ACTION_CREATE_SHORTCUT`) rather than from the
- * app's settings, which keeps it independent of the shortcuts settings screens.
+ * Opened either from the launcher's shortcut picker (`ACTION_CREATE_SHORTCUT`), or from the action
+ * shortcut list in settings. Only the picker expects a shortcut back, so the result is set for that
+ * case alone.
  */
 @AndroidEntryPoint
 class ActionShortcutActivity : BaseActivity() {

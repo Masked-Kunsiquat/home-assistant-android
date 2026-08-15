@@ -11,9 +11,12 @@ import io.homeassistant.companion.android.common.data.integration.display.Entity
 import io.homeassistant.companion.android.common.data.servers.ServerManager
 import io.homeassistant.companion.android.database.shortcut.ActionShortcutEntity
 import io.homeassistant.companion.android.testing.unit.MainDispatcherJUnit5Extension
+import io.homeassistant.companion.android.util.mockServer
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -39,6 +42,7 @@ class ActionShortcutConfigureViewModelTest {
     private val serverManager = mockk<ServerManager> {
         every { serversFlow } returns flowOf(emptyList())
         coEvery { integrationRepository(any()) } returns integrationRepository
+        coEvery { getServer(any<Int>()) } returns null
     }
 
     private fun action(domain: String, action: String) = Action(domain, action, ActionData(fields = emptyMap()))
@@ -122,6 +126,49 @@ class ActionShortcutConfigureViewModelTest {
             assertEquals("Renamed", saved.label)
             cancelAndConsumeRemainingEvents()
         }
+    }
+
+    @Test
+    fun `Given the active server when saving then the shortcut stores that server rather than the placeholder`() = runViewModelTest { viewModel ->
+        coEvery { serverManager.getServer(any<Int>()) } returns mockServer(url = null, name = "Home", serverId = 3)
+        advanceUntilIdle()
+        viewModel.onDomainSelected("light")
+        viewModel.onActionSelected("turn_off")
+        viewModel.onLabelChanged(LABEL)
+
+        viewModel.savedShortcut.test {
+            viewModel.onSaveClicked()
+
+            assertEquals(3, awaitItem().serverId)
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `Given a slow server when another is selected then its catalog does not replace the new one`() = runTest {
+        val slowRepository = mockk<IntegrationRepository> {
+            coEvery { getServices() } coAnswers {
+                delay(1.seconds)
+                listOf(action("fan", "toggle"))
+            }
+        }
+        coEvery { serverManager.getServer(any<Int>()) } returns null
+        coEvery { serverManager.integrationRepository(1) } returns slowRepository
+        coEvery { serverManager.integrationRepository(2) } returns integrationRepository
+        coEvery { integrationRepository.getServices() } returns listOf(action("light", "turn_off"))
+
+        val viewModel = ActionShortcutConfigureViewModel(
+            serverManager,
+            entitiesForDisplayManager,
+            actionShortcutRepository,
+            SavedStateHandle(),
+        )
+        viewModel.onServerSelected(1)
+        viewModel.onServerSelected(2)
+        advanceUntilIdle()
+
+        val catalog = viewModel.state.value.actionCatalogState as ActionCatalogState.Loaded
+        assertEquals(listOf("light"), catalog.domainItems.map { it.key })
     }
 
     @Test
