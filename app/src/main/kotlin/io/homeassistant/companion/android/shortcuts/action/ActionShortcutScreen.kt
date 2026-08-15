@@ -210,24 +210,28 @@ private fun ActionSelector(
 ) {
     val loaded = catalogState as? ActionCatalogState.Loaded
 
-    HADropdownMenu(
-        items = loaded?.domainItems.orEmpty(),
-        selectedKey = selectedDomain,
-        onItemSelected = onDomainSelected,
-        label = stringResource(commonR.string.action_shortcut_domain),
-        placeholder = stringResource(commonR.string.action_shortcut_domain),
-        enabled = loaded != null,
-        modifier = Modifier.formControlWidth(),
-    )
-    HADropdownMenu(
-        items = loaded?.actionItems.orEmpty(),
-        selectedKey = selectedAction,
-        onItemSelected = onActionSelected,
-        label = stringResource(commonR.string.action_shortcut_action),
-        placeholder = stringResource(commonR.string.action_shortcut_action),
-        enabled = selectedDomain != null,
-        modifier = Modifier.formControlWidth(),
-    )
+    // Both pickers are wrapped: a composable emitting several things at its top level leaves the
+    // caller unable to place them, which Compose lint rejects.
+    Column(verticalArrangement = Arrangement.spacedBy(HADimens.SPACE4)) {
+        HADropdownMenu(
+            items = loaded?.domainItems.orEmpty(),
+            selectedKey = selectedDomain,
+            onItemSelected = onDomainSelected,
+            label = stringResource(commonR.string.action_shortcut_domain),
+            placeholder = stringResource(commonR.string.action_shortcut_domain),
+            enabled = loaded != null,
+            modifier = Modifier.formControlWidth(),
+        )
+        HADropdownMenu(
+            items = loaded?.actionItems.orEmpty(),
+            selectedKey = selectedAction,
+            onItemSelected = onActionSelected,
+            label = stringResource(commonR.string.action_shortcut_action),
+            placeholder = stringResource(commonR.string.action_shortcut_action),
+            enabled = selectedDomain != null,
+            modifier = Modifier.formControlWidth(),
+        )
+    }
 }
 
 /**

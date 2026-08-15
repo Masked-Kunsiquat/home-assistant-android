@@ -56,7 +56,7 @@ class ActionShortcutReceiver : BroadcastReceiver() {
     private suspend fun runOrAuthenticate(context: Context, shortcutId: String) {
         val shortcut = actionShortcutRepository.get(shortcutId)
         if (shortcut == null) {
-            Timber.w("No action stored for shortcut $shortcutId, ignoring")
+            Timber.w("No action stored for shortcut $shortcutId, nothing to authenticate or run")
             return
         }
 
