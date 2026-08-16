@@ -5,6 +5,7 @@
         <change>Android 17: added assistant volume level sensor + notification command for control</change>
         <change>Health Connect sleep duration sensor now ignores awake and out of bed time</change>
         <change>Modernized settings for entity widgets and tiles</change>
+        <change>New action shortcuts: run a Home Assistant action from a launcher shortcut or an automation routine, without opening the app</change>
         <change>Bug fixes and dependency updates</change>
     </release>
     <release version="2026.8.3 - Wear" versioncode="2">

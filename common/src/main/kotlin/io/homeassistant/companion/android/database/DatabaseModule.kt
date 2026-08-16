@@ -15,6 +15,7 @@ import io.homeassistant.companion.android.database.qs.TileDao
 import io.homeassistant.companion.android.database.sensor.SensorDao
 import io.homeassistant.companion.android.database.server.ServerDao
 import io.homeassistant.companion.android.database.settings.SettingsDao
+import io.homeassistant.companion.android.database.shortcut.ActionShortcutDao
 import io.homeassistant.companion.android.database.wear.CameraTileDao
 import io.homeassistant.companion.android.database.wear.EntityStateComplicationsDao
 import io.homeassistant.companion.android.database.wear.FavoriteCachesDao
@@ -87,6 +88,9 @@ internal object DatabaseModule {
 
     @Provides
     fun provideSettingsDao(database: AppDatabase): SettingsDao = database.settingsDao()
+
+    @Provides
+    fun provideActionShortcutDao(database: AppDatabase): ActionShortcutDao = database.actionShortcutDao()
 
     @Provides
     fun provideCameraTileDao(database: AppDatabase): CameraTileDao = database.cameraTileDao()

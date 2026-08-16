@@ -2,28 +2,15 @@ package io.homeassistant.companion.android.settings.shortcuts
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
 import android.os.Build
 import android.util.NoSuchPropertyException
-import android.util.TypedValue
-import androidx.core.content.ContextCompat
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
-import com.mikepenz.iconics.IconicsColor
-import com.mikepenz.iconics.IconicsDrawable
-import com.mikepenz.iconics.IconicsSize
 import com.mikepenz.iconics.typeface.IIcon
 import com.mikepenz.iconics.typeface.library.community.material.CommunityMaterial
-import com.mikepenz.iconics.utils.backgroundColor
-import com.mikepenz.iconics.utils.size
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.homeassistant.companion.android.R
-import io.homeassistant.companion.android.common.R as commonR
 import io.homeassistant.companion.android.common.data.servers.ServerManager
 import io.homeassistant.companion.android.common.util.SdkVersion
 import io.homeassistant.companion.android.common.util.getIconByMdiName
@@ -33,6 +20,7 @@ import io.homeassistant.companion.android.frontend.navigation.FrontendTarget
 import io.homeassistant.companion.android.launch.link.HA_DEEP_LINK_SCHEME
 import io.homeassistant.companion.android.launch.link.LinkActivity
 import io.homeassistant.companion.android.launch.link.navigateDeepLinkUri
+import io.homeassistant.companion.android.util.icondialog.toAdaptiveIcon
 import io.homeassistant.companion.android.widgets.assist.AssistShortcutActivity
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -104,7 +92,7 @@ internal class HaShortcutManager @Inject constructor(
             .setLongLabel(longLabel)
             .setIcon(
                 // Fall back to the launcher icon (an AdaptiveIcon) so it gets themed by the system.
-                icon?.toAdaptiveIcon() ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher),
+                icon?.toAdaptiveIcon(context) ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher),
             )
             .setIntent(intent)
             .build()
@@ -179,36 +167,5 @@ internal class HaShortcutManager @Inject constructor(
         } catch (e: IllegalStateException) {
             Timber.e(e, "Failed to migrate legacy shortcuts")
         }
-    }
-
-    /**
-     * Replicates an AdaptiveIcon from an [IIcon] by drawing it centered on a themed launcher-colored
-     * background, returned as an [IconCompat] flagged as an AdaptiveIcon.
-     */
-    private fun IIcon.toAdaptiveIcon(): IconCompat {
-        val iconDrawable = IconicsDrawable(context, this).apply {
-            size = IconicsSize.dp(48)
-            colorFilter = PorterDuffColorFilter(
-                ContextCompat.getColor(context, commonR.color.colorAccent),
-                PorterDuff.Mode.SRC_IN,
-            )
-            backgroundColor = IconicsColor.colorInt(Color.TRANSPARENT)
-        }
-
-        val adaptiveIconSize = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            108f,
-            context.resources.displayMetrics,
-        ).toInt()
-        val adaptiveBitmap = createBitmap(adaptiveIconSize, adaptiveIconSize)
-        val canvas = Canvas(adaptiveBitmap)
-        // Use the same color as the foreground of the launcher as background
-        canvas.drawColor(ContextCompat.getColor(context, R.color.ic_launcher_foreground))
-        val x = (canvas.width - iconDrawable.intrinsicWidth) / 2f
-        val y = (canvas.height - iconDrawable.intrinsicHeight) / 2f
-        canvas.translate(x, y)
-        iconDrawable.draw(canvas)
-
-        return IconCompat.createWithAdaptiveBitmap(adaptiveBitmap)
     }
 }
